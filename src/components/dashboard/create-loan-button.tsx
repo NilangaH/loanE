@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useActionState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { createLoan, type State } from '@/lib/actions';
 import { useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
 
 const loanSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -41,8 +42,6 @@ export function CreateLoanButton() {
   const { toast } = useToast();
   const initialState: State = { message: null, errors: {} };
   
-  // The form action now directly uses createLoan.
-  // The `state` will be updated with the return value of createLoan.
   const [state, formAction] = useActionState(createLoan, initialState);
 
   const form = useForm<LoanFormData>({
@@ -71,18 +70,6 @@ export function CreateLoanButton() {
       });
     }
   }, [state, toast, form]);
-  
-  // We no longer need to manually create FormData and call dispatch.
-  // React's `action` prop on the form handles this.
-  const onSubmit: SubmitHandler<LoanFormData> = data => {
-      const formData = new FormData();
-      formData.append('name', data.name);
-      formData.append('phone', data.phone);
-      if(data.otherName) formData.append('otherName', data.otherName);
-      formData.append('amount', data.amount.toString());
-      formAction(formData);
-  };
-
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -100,7 +87,7 @@ export function CreateLoanButton() {
           </DialogDescription>
         </DialogHeader>
         {/* The form's action is now handled by the useActionState hook */}
-        <form action={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form action={formAction} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Borrower Name</Label>
             <Input id="name" {...form.register('name')} />
