@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useFormState } from 'react-dom';
+import { useState, useEffect, useActionState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -40,7 +39,7 @@ export function CreateLoanButton() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const initialState: State = { message: null, errors: {} };
-  const [state, dispatch] = useFormState(createLoan, initialState);
+  const [state, dispatch] = useActionState(createLoan, initialState);
 
   const form = useForm<LoanFormData>({
     resolver: zodResolver(loanSchema),
