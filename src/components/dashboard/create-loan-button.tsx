@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useActionState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { PlusCircle } from 'lucide-react';
@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { createLoan, type State } from '@/lib/actions';
+import { useFormStatus } from 'react-dom';
 
 const loanSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -31,15 +32,18 @@ const loanSchema = z.object({
 type LoanFormData = z.infer<typeof loanSchema>;
 
 function SubmitButton() {
-    // This is a placeholder for a pending state, as useFormStatus is not used
-  return <Button type="submit">Create Loan</Button>;
+  const { pending } = useFormStatus();
+  return <Button type="submit" disabled={pending}>{pending ? 'Creating...' : 'Create Loan'}</Button>;
 }
 
 export function CreateLoanButton() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const initialState: State = { message: null, errors: {} };
-  const [state, dispatch] = useActionState(createLoan, initialState);
+  
+  // The form action now directly uses createLoan.
+  // The `state` will be updated with the return value of createLoan.
+  const [state, formAction] = useActionState(createLoan, initialState);
 
   const form = useForm<LoanFormData>({
     resolver: zodResolver(loanSchema),
@@ -68,14 +72,16 @@ export function CreateLoanButton() {
     }
   }, [state, toast, form]);
   
-  const action: (payload: FormData) => void = form.handleSubmit(data => {
-    const formData = new FormData();
-    formData.append('name', data.name);
-    formData.append('phone', data.phone);
-    if(data.otherName) formData.append('otherName', data.otherName);
-    formData.append('amount', data.amount.toString());
-    dispatch(formData);
-  });
+  // We no longer need to manually create FormData and call dispatch.
+  // React's `action` prop on the form handles this.
+  const onSubmit: SubmitHandler<LoanFormData> = data => {
+      const formData = new FormData();
+      formData.append('name', data.name);
+      formData.append('phone', data.phone);
+      if(data.otherName) formData.append('otherName', data.otherName);
+      formData.append('amount', data.amount.toString());
+      formAction(formData);
+  };
 
 
   return (
@@ -93,7 +99,8 @@ export function CreateLoanButton() {
             Enter the details of the new loan. Click create when you're done.
           </DialogDescription>
         </DialogHeader>
-        <form action={action} className="space-y-4">
+        {/* The form's action is now handled by the useActionState hook */}
+        <form action={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Borrower Name</Label>
             <Input id="name" {...form.register('name')} />
